@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Weather Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+
+  <!-- Google Fonts: Roboto -->
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet" />
+
+  <style>
+    body {
+      font-family: 'Roboto', sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-color: #e0f2ff; /* calm blue default */
+      transition: background-color 0.7s ease;
+      color: #222;
+    }
+    nav.navbar {
+      background-color: #0078d7; /* Microsoft blue */
+      box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
+    }
+    nav .navbar-brand {
+      font-weight: 700;
+      font-size: 1.4rem;
+    }
+    .container {
+      flex-grow: 1;
+      padding-top: 2rem;
+      max-width: 900px;
+    }
+
+    /* Search form */
+    form#weatherForm {
+      max-width: 600px;
+      margin: 0 auto 3rem auto;
+      display: flex;
+      gap: 0.5rem;
+    }
+    form#weatherForm input[type="text"] {
+      flex-grow: 1;
+      border-radius: 0.4rem;
+      border: 1px solid #ccc;
+      padding: 0.6rem 1rem;
+      font-size: 1rem;
+      transition: border-color 0.3s ease;
+    }
+    form#weatherForm input[type="text"]:focus {
+      outline: none;
+      border-color: #0078d7;
+      box-shadow: 0 0 6px rgba(0, 120, 215, 0.5);
+    }
+    form#weatherForm button {
+
+      font-weight: 600;
+      min-width: 120px;
+      transition: background-color 0.3s ease;
+    }
+    form#weatherForm button.btn-outline-primary:hover {
+      background-color: #0078d7;
+      color: white;
+    }
+    form#weatherForm button.btn-outline-secondary:hover {
+      background-color: #555;
+      color: white;
+    }
+
+    /* Placeholder (before search) */
+    #weather-placeholder {
+      height: 300px;
+      max-width: 400px;
+      margin: 3rem auto;
+      text-align: center;
+      color: #555;
+      user-select: none;
+      opacity: 1;
+      transition: opacity 0.5s ease;
+    }
+    #weather-placeholder.hidden {
+      opacity: 0;
+      pointer-events: none;
+      height: 0;
+      margin: 0;
+      overflow: hidden;
+    }
+    #weather-animation {
+      width: 150px;
+      height: 150px;
+      margin: 0 auto;
+    }
+    #weather-placeholder p {
+      margin-top: 1rem;
+      font-size: 1.15rem;
+      font-weight: 500;
+    }
+
+    /* Weather card */
+    .card-weather {
+      border-radius: 1rem;
+      box-shadow: 0 6px 18px rgb(0 0 0 / 0.12);
+      background-color: rgba(255 255 255 / 0.9);
+      padding: 2rem;
+      max-width: 700px;
+      margin: 0 auto 3rem auto;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+    .card-weather.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .weather-icon {
+      width: 100px;
+      height: 100px;
+      user-select: none;
+    }
+    .weather-temp {
+      font-size: 4rem;
+      font-weight: 700;
+      margin: 0;
+      color: #0078d7;
+    }
+    .weather-desc {
+      font-size: 1.2rem;
+      font-weight: 500;
+      text-transform: capitalize;
+      margin-bottom: 1rem;
+      color: #444;
+    }
+    .weather-location {
+      font-size: 1.1rem;
+      color: #666;
+    }
+    .weather-details {
+      margin-top: 1.5rem;
+      display: flex;
+      justify-content: space-around;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .weather-details div {
+      flex: 1 1 120px;
+      text-align: center;
+      font-weight: 600;
+      color: #555;
+      user-select: none;
+    }
+    .weather-details strong {
+      color: #0078d7;
+    }
+
+    /* Forecast */
+    .forecast-wrapper {
+      max-width: 900px;
+      margin: 0 auto 3rem auto;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.8s ease 0.4s, transform 0.8s ease 0.4s;
+    }
+    .forecast-wrapper.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .forecast-header {
+      text-align: center;
+      margin-bottom: 1rem;
+      font-weight: 600;
+      color: #555;
+    }
+    .forecast-row {
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .forecast-card {
+      background-color: rgba(255 255 255 / 0.9);
+      border-radius: 1rem;
+      box-shadow: 0 4px 14px rgb(0 0 0 / 0.08);
+      padding: 1rem 1.25rem;
+      width: 110px;
+      text-align: center;
+      user-select: none;
+      transition: transform 0.3s ease;
+      cursor: default;
+    }
+    .forecast-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 8px 22px rgb(0 0 0 / 0.15);
+    }
+    .forecast-card h6 {
+      margin-bottom: 0.4rem;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: #222;
+    }
+    .forecast-card img {
+      width: 50px;
+      height: 50px;
+      margin-bottom: 0.3rem;
+    }
+    .forecast-card p {
+      margin: 0;
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: #0078d7;
+    }
+    .forecast-card .desc {
+      font-weight: 500;
+      font-size: 0.85rem;
+      color: #555;
+      margin-top: 0.3rem;
+      text-transform: capitalize;
+    }
+
+    /* Error alert */
+    .alert {
+      max-width: 500px;
+      margin: 1rem auto 2rem auto;
+      font-weight: 600;
+    }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      padding: 1rem 0;
+      color: #666;
+      font-size: 0.9rem;
+      user-select: none;
+      border-top: 1px solid #ccc;
+      background-color: #fafafa;
+    }
+
+    /* Responsive tweaks */
+    @media (max-width: 576px) {
+      .weather-details div {
+        flex: 1 1 45%;
+      }
+      .forecast-card {
+        width: 90px;
+        padding: 0.8rem 1rem;
+      }
+      .forecast-card img {
+        width: 40px;
+        height: 40px;
+      }
+      .weather-temp {
+        font-size: 3rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar navbar-expand navbar-dark">
+    <div class="container">
+      <a class="navbar-brand" href="#">Weather Dashboard</a>
+      {% if session['username'] %}
+      <div class="ms-auto d-flex align-items-center gap-3">
+        <span class="text-white fw-semibold">Hi, {{ session['username'] }}</span>
+        <a href="{{ url_for('logout') }}" class="btn btn-outline-light btn-sm">Logout</a>
+      </div>
+      {% endif %}
+    </div>
+  </nav>
+
+  <main class="container">
+
+    <!-- Search Form -->
+    <form method="POST" id="weatherForm" class="mb-4" autocomplete="off" novalidate>
+      <div class="input-group shadow-sm">
+        <input
+          type="text"
+          name="city"
+          class="form-control"
+          placeholder="Enter city name..."
+          aria-label="City name"
+          required
+          autocomplete="off"
+        />
+        <input type="hidden" name="lat" id="lat" />
+        <input type="hidden" name="lon" id="lon" />
+        <button class="btn btn-primary" type="submit" aria-label="Search weather">Search</button>
+        <button class="btn btn-secondary" type="button" onclick="getLocation()" aria-label="Use my location">Use My Location</button>
+      </div>
+    </form>
+    <!-- Major Cities Quick Select -->
+<div class="mb-4 d-flex flex-wrap justify-content-center gap-2" aria-label="Quick select major cities">
+  <!-- Example cities: adjust to your needs -->
+  <button type="button" class="btn btn-outline-primary btn-sm city-btn" data-city="New York">New York</button>
+  <button type="button" class="btn btn-outline-primary btn-sm city-btn" data-city="London">London</button>
+  <button type="button" class="btn btn-outline-primary btn-sm city-btn" data-city="Tokyo">Tokyo</button>
+  <button type="button" class="btn btn-outline-primary btn-sm city-btn" data-city="Paris">Paris</button>
+  <button type="button" class="btn btn-outline-primary btn-sm city-btn" data-city="Sydney">Sydney</button>
+  <button type="button" class="btn btn-outline-primary btn-sm city-btn" data-city="Mumbai">Mumbai</button>
+</div>
+
+    <!-- Error -->
+    {% if error %}
+    <div class="alert alert-danger text-center" role="alert">{{ error }}</div>
+    {% endif %}
+
+    <!-- Placeholder before search -->
+    <div id="weather-placeholder" class="{{ 'hidden' if weather else '' }}">
+      <div id="weather-animation"></div>
+      <p>Search for a city to check the weather</p>
+    </div>
+
+    <!-- Weather card -->
+    {% if weather %}
+    <section id="weather-card" class="card-weather visible" aria-live="polite" aria-atomic="true" tabindex="0">
+      <div class="d-flex align-items-center gap-4 flex-wrap">
+        <img
+          src="http://openweathermap.org/img/wn/{{ weather.icon }}@4x.png"
+          alt="{{ weather.desc }}"
+          class="weather-icon"
+          loading="lazy"
+        />
+        <div>
+          <p class="weather-temp">{{ weather.temp }}°C</p>
+          <p class="weather-desc">{{ weather.desc }}</p>
+          <p class="weather-location">{{ weather.city }}, {{ weather.country }}</p>
+        </div>
+      </div>
+
+      <div class="weather-details mt-4">
+        <div><strong>Humidity:</strong> {{ weather.humidity }}%</div>
+        <div><strong>Pressure:</strong> {{ weather.pressure }} hPa</div>
+        <div><strong>Wind Speed:</strong> {{ weather.wind_speed }} m/s</div>
+        <div><strong>Sunrise:</strong> {{ weather.sunrise }}</div>
+        <div><strong>Sunset:</strong> {{ weather.sunset }}</div>
+      </div>
+    </section>
+
+    <!-- Forecast -->
+    {% if forecast %}
+    <section id="forecast" class="forecast-wrapper visible" aria-label="5 day weather forecast">
+      <h5 class="forecast-header">5-Day Forecast</h5>
+      <div class="forecast-row">
+        {% for day in forecast %}
+        <div class="forecast-card" tabindex="0">
+          <h6>{{ day.date }}</h6>
+          <img
+            src="http://openweathermap.org/img/wn/{{ day.icon }}@2x.png"
+            alt="{{ day.desc }}"
+            loading="lazy"
+          />
+          <p>{{ day.avg_temp }}°C</p>
+          <p class="desc">{{ day.desc }}</p>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+    {% endif %}
+  </main>
+
+  <footer>
+    <p>© {{ current_year }} Weather Dashboard • Powered by OpenWeatherMap</p>
+  </footer>
+
+  <!-- Lottie for animations -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.7.4/lottie.min.js"></script>
+
+  <script>
+    // Map basic weather conditions to Lottie animations URLs
+    const weatherAnimations = {
+      Clear: 'https://assets9.lottiefiles.com/packages/lf20_kyu7xb1v.json', // sunny/calm
+      Clouds: 'https://assets1.lottiefiles.com/packages/lf20_9J2vV9.json', // cloudy
+      Rain: 'https://assets6.lottiefiles.com/packages/lf20_x7p1wwsy.json', // rain with umbrella
+      Drizzle: 'https://assets6.lottiefiles.com/packages/lf20_x7p1wwsy.json',
+      Thunderstorm: 'https://assets6.lottiefiles.com/packages/lf20_x7p1wwsy.json',
+      Snow: 'https://assets2.lottiefiles.com/packages/lf20_kyu7xb1v.json', // can replace with snow animation if you find one
+      Mist: 'https://assets9.lottiefiles.com/packages/lf20_kyu7xb1v.json', // fallback calm
+      Default: 'https://assets9.lottiefiles.com/packages/lf20_kyu7xb1v.json',
+    };
+
+    const placeholder = document.getElementById('weather-placeholder');
+    const weatherData = {{ 'true' if weather else 'false' }};
+    let currentWeatherMain = '{{ weather.desc.split(" ")[0] if weather else "" }}'; // e.g., 'Clear', 'Rain'
+
+    function loadAnimation(animationUrl) {
+      // Clear previous if any
+      if (window.currentAnimation) window.currentAnimation.destroy();
+
+      window.currentAnimation = lottie.loadAnimation({
+        container: document.getElementById('weather-animation'),
+        renderer: 'svg',
+        loop: true,
+        autoplay: true,
+        path: animationUrl,
+      });
+    }
+
+    // On page load:
+    if (!weatherData) {
+      // Show calm placeholder animation
+      loadAnimation(weatherAnimations['Default']);
+    } else {
+      // Hide placeholder on weather loaded
+      placeholder.classList.add('hidden');
+    }
+  </script>
+
+  <script>
+    // Geolocation and form submission
+    function getLocation() {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          function (position) {
+            document.getElementById('lat').value = position.coords.latitude;
+            document.getElementById('lon').value = position.coords.longitude;
+            document.getElementById('weatherForm').submit();
+          },
+          function () {
+            alert('Location access denied or unavailable.');
+          }
+        );
+      } else {
+        alert('Geolocation is not supported by this browser.');
+      }
+    }
+  </script>
+<script>
+  document.querySelectorAll('.city-btn').forEach(button => {
+    button.addEventListener('click', () => {
+      const city = button.getAttribute('data-city');
+      const cityInput = document.querySelector('input[name="city"]');
+      const latInput = document.getElementById('lat');
+      const lonInput = document.getElementById('lon');
+
+      cityInput.value = city;
+      latInput.value = '';
+      lonInput.value = '';
+
+      // Submit the form
+      document.getElementById('weatherForm').submit();
+    });
+  });
+</script>
+
+  <!-- Bootstrap JS Bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
